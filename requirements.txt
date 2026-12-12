@@ -1,0 +1,5 @@
+Django>=6.0,<6.1
+django-q2>=1.6
+Pillow>=10,<12          # PNG -> ICO for the Windows .exe icon
+gunicorn>=23
+whitenoise>=6.6

@@ -1,0 +1,41 @@
+# TwineForge, self-hosted: the one-file install.
+#
+# This is the only file you need. Docker fetches the source from GitHub and
+# builds the image on your machine:
+#
+#     docker compose -f docker-compose.standalone.yml up -d --build
+#
+# Then open http://localhost:8000
+#
+# There is no login, so by default only this computer can open it. Set
+# TWINEFORGE_BIND=0.0.0.0 in a .env file next to this one to allow your LAN.
+
+name: twineforge-selfhost
+
+x-twineforge: &twineforge
+  build: ${TWINEFORGE_SOURCE:-https://github.com/h4kkr/twineforge-selfhost.git#main}
+  image: twineforge-selfhost:latest
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - twineforge-data:/data     # database, builds, Android signing key
+    - twineforge-cache:/cache   # Gradle + npm download caches (safe to delete)
+
+services:
+  web:
+    <<: *twineforge
+    command: ["web"]
+    ports:
+      - "${TWINEFORGE_BIND:-127.0.0.1}:${TWINEFORGE_PORT:-8000}:8000"
+
+  worker:
+    <<: *twineforge
+    command: ["worker"]
+    depends_on:
+      - web
+
+volumes:
+  twineforge-data:
+  twineforge-cache:

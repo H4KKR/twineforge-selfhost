@@ -1,0 +1,43 @@
+{% extends "converter/base.html" %}
+{% block title %}Builds · TwineForge{% endblock %}
+
+{% block content %}
+  <h1>Your builds</h1>
+  <p class="tagline">Turn a Twine story into a Windows app or an Android app, right on this machine.</p>
+
+  <div class="actions" style="margin-bottom:1.2rem;">
+    <a class="btn btn-go" href="{% url 'upload' %}">New build</a>
+  </div>
+
+  <div class="panel">
+    {% if jobs %}
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="text-align:left;">
+            <th style="padding:0.4rem 0.5rem;">Game</th>
+            <th style="padding:0.4rem 0.5rem;">Target</th>
+            <th style="padding:0.4rem 0.5rem;">Status</th>
+            <th style="padding:0.4rem 0.5rem;">Started</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+            <tr style="border-top:1px solid rgba(255,255,255,0.08);">
+              <td style="padding:0.5rem;"><a href="{% url 'job_detail' job.id %}" style="color:var(--lantern);font-weight:700;">{{ job.app_name }}</a></td>
+              <td style="padding:0.5rem;">{{ job.get_destination_display }} &middot; {{ job.get_target_platform_display }}</td>
+              <td style="padding:0.5rem;"><span class="badge {{ job.status }}">{{ job.get_status_display }}</span></td>
+              <td style="padding:0.5rem;" title="{{ job.created_at }}">{{ job.created_at|timesince }} ago</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="margin:0;">No builds yet. <a href="{% url 'upload' %}" style="color:var(--lantern);font-weight:700;">Start your first one</a>.</p>
+    {% endif %}
+  </div>
+
+  <p class="fineprint">
+    Finished builds stay here until you delete them{% if retention_days > 0 %}, or until they are {{ retention_days }} days old{% endif %}.
+    Everything is stored in the <code>/data</code> Docker volume.
+  </p>
+{% endblock %}

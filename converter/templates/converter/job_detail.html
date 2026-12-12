@@ -1,0 +1,194 @@
+{% extends "converter/base.html" %}
+{% block title %}Build {{ job.id }} · TwineForge{% endblock %}
+
+{% block head %}
+  <style>
+    /* Build progress UI (shown while a job is pending/processing) */
+    .forge-progress{margin:1.2rem 0 0.4rem;}
+    .forge-bar{position:relative;height:14px;border-radius:8px;overflow:hidden;
+      background:rgba(0,0,0,0.28);box-shadow:inset 0 1px 3px rgba(0,0,0,0.4);}
+    .forge-bar > span{position:absolute;top:0;bottom:0;width:40%;border-radius:8px;
+      background:linear-gradient(90deg,var(--lantern,#e8a33d),var(--moss,#8bb26b));
+      animation:forge-slide 1.5s ease-in-out infinite;}
+    @keyframes forge-slide{0%{left:-42%;}50%{left:60%;}100%{left:102%;}}
+    .forge-steps{display:flex;gap:0.5rem;margin:1rem 0 0.2rem;flex-wrap:wrap;}
+    .forge-step{flex:1 1 0;min-width:110px;text-align:center;font-size:0.82rem;
+      padding:0.5rem 0.4rem;border-radius:9px;background:rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.08);color:rgba(255,255,255,0.55);
+      transition:all .3s ease;}
+    .forge-step.active{color:var(--lantern,#e8a33d);border-color:var(--lantern,#e8a33d);
+      background:rgba(232,163,61,0.10);font-weight:700;}
+    .forge-step.done{color:var(--moss,#8bb26b);border-color:rgba(139,178,107,0.5);}
+    .forge-step .dot{margin-right:0.35rem;}
+    .forge-meta{margin-top:0.8rem;font-size:0.9rem;color:rgba(255,255,255,0.7);}
+    .forge-meta .elapsed{font-variant-numeric:tabular-nums;font-weight:700;}
+    @media (prefers-reduced-motion: reduce){
+      .forge-bar > span{animation:none;left:0;width:100%;opacity:0.5;}
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <h1>Your build</h1>
+  <p class="tagline">{{ job.app_name }} &middot; {{ job.get_target_platform_display }} &middot; job {{ job.id|truncatechars:12 }}</p>
+  <div class="panel">
+    <p>
+      Status: <span class="badge {{ job.status }}" id="status-badge">{{ job.get_status_display }}</span>
+    </p>
+
+    {% if job.status == "complete" %}
+      {% if job.apk_file or job.aab_file or job.exe_file or job.win_zip_file or job.win_installer_file or job.steam_kit_file %}
+        <div class="actions">
+          {% if job.apk_file %}<a class="btn btn-go" href="{% url 'download_build' job.id 'apk' %}">{% if job.built_aab %}Download test app (.apk){% else %}Download for Android (.apk){% endif %}</a>{% endif %}
+          {% if job.aab_file %}<a class="btn btn-go" href="{% url 'download_build' job.id 'aab' %}">Download Play bundle (.aab)</a>{% endif %}
+          {% if job.exe_file %}<a class="btn btn-go" href="{% url 'download_build' job.id 'exe' %}">Windows: self-running app (.exe)</a>{% endif %}
+          {% if job.win_zip_file %}<a class="btn btn-go" href="{% url 'download_build' job.id 'winzip' %}">Windows: portable folder (.zip)</a>{% endif %}
+          {% if job.win_installer_file %}<a class="btn btn-go" href="{% url 'download_build' job.id 'wininstaller' %}">Windows: installer (.exe)</a>{% endif %}
+          {% if job.steam_kit_file %}<a class="btn btn-go" href="{% url 'download_build' job.id 'steamkit' %}">Steam upload kit (.zip)</a>{% endif %}
+          <a class="btn btn-ghost" href="{% url 'upload' %}">Build another</a>
+        </div>
+      {% else %}
+        <div class="msg info">The output files for this build are no longer on disk. <a href="{% url 'upload' %}">Run a fresh build</a> if you need them again.</div>
+        <div class="actions"><a class="btn btn-go" href="{% url 'upload' %}">Build another</a></div>
+      {% endif %}
+      {% if job.wants_android and job.android_playstore and not job.built_aab and not job.aab_file %}
+        <div class="msg error" style="margin-top:0.8rem;">The Google Play bundle didn't build. Double-check your game file and try again.</div>
+      {% elif job.wants_android and not job.android_playstore and not job.built_apk and not job.apk_file %}
+        <div class="msg error" style="margin-top:0.8rem;">The Android (.apk) build didn't complete. Double-check your game file and try again.</div>
+      {% endif %}
+      {% if job.wants_windows and not job.built_exe and not job.built_winzip and not job.built_wininstaller and not job.built_steamkit and not job.exe_file and not job.win_zip_file and not job.win_installer_file %}
+        <div class="msg error" style="margin-top:0.8rem;">The Windows build didn't complete. Double-check your game file and try again.</div>
+      {% endif %}
+      {% if job.exe_file %}
+        <p class="fineprint" style="margin-top:0.6rem;">Self-running <strong>.exe</strong>: just double-click <strong>{{ job.app_name }}.exe</strong> to play. One standalone file, no install. The first launch takes a few seconds while it unpacks.</p>
+      {% endif %}
+      {% if job.win_zip_file %}
+        <p class="fineprint" style="margin-top:0.6rem;">Portable <strong>.zip</strong>: unzip anywhere and run <strong>game.exe</strong>. This is the folder to upload to Steam (via SteamPipe) or the itch.io app.</p>
+      {% endif %}
+      {% if job.win_installer_file %}
+        <p class="fineprint" style="margin-top:0.6rem;">Installer: run the setup <strong>.exe</strong> to install the game with a Start Menu shortcut. Uninstall any time from Add/Remove Programs (no admin needed).</p>
+      {% endif %}
+      {% if job.steam_kit_file %}
+        <p class="fineprint" style="margin-top:0.6rem;">Steam kit: unzip it, drop <strong>steamcmd.exe</strong> into the folder, put your Steam login in <strong>upload.bat</strong>, and run it. Your game is already staged in <code>content/</code>. Steps are below.</p>
+      {% endif %}
+    {% elif job.status == "failed" %}
+      <div class="msg error">The build didn't make it. Make sure your upload is a valid Twine <strong>.html</strong> export, or a <strong>.zip</strong> with an <strong>index.html</strong> inside, then try again. The build log below shows what went wrong.</div>
+      <div class="actions"><a class="btn btn-coin" href="{% url 'upload' %}">Try again</a></div>
+    {% else %}
+      {# ---- Live progress (pending / processing) ---- #}
+      <div id="forge-live">
+        <div class="msg info">Your game is in the forge. Hang tight, this page updates itself.</div>
+
+        <div class="forge-steps">
+          <div class="forge-step" data-step="queued"><span class="dot">◍</span>Queued</div>
+          <div class="forge-step" data-step="staging"><span class="dot">◍</span>Preparing files</div>
+          <div class="forge-step" data-step="packaging"><span class="dot">◍</span>Packaging app</div>
+          <div class="forge-step" data-step="finishing"><span class="dot">◍</span>Finishing up</div>
+        </div>
+
+        <div class="forge-progress"><div class="forge-bar"><span></span></div></div>
+
+        <p class="forge-meta">
+          <span id="forge-phase">Waiting for a free worker…</span>
+          &nbsp;·&nbsp; elapsed <span class="elapsed" id="forge-elapsed">0:00</span>
+        </p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if job.status == "complete" and job.destination and job.destination != "test" %}
+  <div class="panel guide guide-section" style="border-color:var(--berry);">
+    <h2>Next: publish to {{ job.get_destination_display }}</h2>
+    <p style="color:var(--dim);margin-top:0;">Your build is ready above. Here's how to get it live on {{ job.get_destination_display }}.</p>
+    {% include "converter/_upload_steps.html" with store=job.destination %}
+    {% if job.destination == "googleplay" %}
+    <p style="margin-top:0.4rem;">This bundle is signed with your personal <strong>upload key</strong>. Google requires the <em>same</em> key for every future update, so keep it safe:</p>
+    <div class="keybox">
+      <a class="btn btn-magenta" href="{% url 'download_keystore' %}">Download signing key (.jks)</a>
+      {% if user.profile.keystore_password %}
+        <span class="kb-pw">Password <code>{{ user.profile.keystore_password }}</code>
+          &middot; alias <code>upload</code></span>
+      {% endif %}
+    </div>
+    {% endif %}
+    <p class="fineprint" style="margin-top:0.8rem;">
+      <a href="{% url 'guide' %}#{% if job.destination == 'googleplay' %}google-play{% else %}{{ job.destination }}{% endif %}">Open the full guide</a>
+    </p>
+  </div>
+  {% endif %}
+
+  {% if job.status == "complete" or job.status == "failed" %}
+  <div class="panel">
+    <details>
+      <summary style="cursor:pointer;">Build log</summary>
+      <pre style="white-space:pre-wrap;font-size:0.8rem;max-height:28rem;overflow:auto;">{{ job.log }}</pre>
+    </details>
+    <form method="post" action="{% url 'delete_job' job.id %}" style="margin-top:0.8rem;" onsubmit="return confirm('Delete this build and its files?');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost">Delete this build</button>
+    </form>
+  </div>
+  {% endif %}
+{% endblock %}
+
+{% block modal %}
+{% if job.status != "complete" and job.status != "failed" %}
+<script>
+(function () {
+  var STATUS_URL = "{% url 'job_status' job.id %}";
+  var startedAt = Date.now();
+  var pollMs = 3000;
+
+  var elEl = document.getElementById('forge-elapsed');
+  var phaseEl = document.getElementById('forge-phase');
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.forge-step'));
+  var order = ['queued', 'staging', 'packaging', 'finishing'];
+
+  // The server only reports coarse status (pending/processing). We advance the
+  // visible stage for feedback, but never claim "done" before a real terminal
+  // status arrives, at which point we reload to show the download / error.
+  function setStage(name) {
+    var idx = order.indexOf(name);
+    steps.forEach(function (s) {
+      s.classList.remove('active', 'done');
+      var si = order.indexOf(s.getAttribute('data-step'));
+      if (si < idx) s.classList.add('done');
+      else if (si === idx) s.classList.add('active');
+    });
+  }
+
+  function fmt(ms) {
+    var t = Math.floor(ms / 1000), m = Math.floor(t / 60), s = t % 60;
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+  function tickElapsed() { if (elEl) elEl.textContent = fmt(Date.now() - startedAt); }
+  setInterval(tickElapsed, 1000);
+  tickElapsed();
+
+  function poll() {
+    fetch(STATUS_URL, {headers: {'X-Requested-With': 'fetch'}, cache: 'no-store'})
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.status === 'complete' || data.status === 'failed') {
+          window.location.reload();  // let the server render the result panel
+          return;
+        }
+        var badge = document.getElementById('status-badge');
+        if (data.status === 'processing') {
+          if (phaseEl) phaseEl.textContent = 'Building your APK…';
+          setStage('packaging');
+          if (badge) badge.textContent = 'Processing';
+        } else {
+          if (phaseEl) phaseEl.textContent = 'Waiting for a free worker…';
+          setStage('queued');
+        }
+        setTimeout(poll, pollMs);
+      })
+      .catch(function () { setTimeout(poll, pollMs * 2); });
+  }
+  setStage('queued');
+  poll();
+})();
+</script>
+{% endif %}
+{% endblock %}

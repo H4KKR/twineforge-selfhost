@@ -1,0 +1,3 @@
+{ "name": "twineforge-winicon", "version": "1.0.0", "private": true,
+  "description": "Embed an .ico into a Windows PE (.exe) so it shows as the file + taskbar icon.",
+  "dependencies": { "resedit": "^2.0.0" } }

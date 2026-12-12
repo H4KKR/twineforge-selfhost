@@ -1,0 +1,51 @@
+{% comment %}Reusable per-store upload steps. Include with:  {% include "converter/_upload_steps.html" with store="itch" %}{% endcomment %}
+{% if store == "itch" %}
+  <ol class="guide-steps">
+    <li>Make a free <a href="https://itch.io/register" target="_blank" rel="noopener">itch.io account</a>. Click the arrow next to your username (top right) and choose <strong>Upload new project</strong>.</li>
+    <li>Fill in the title, short description and a cover image. These show wherever your game is listed.</li>
+    <li>Set <strong>Kind of project</strong> to <strong>Downloadable</strong>.</li>
+    <li>Under <strong>Uploads</strong>, add your TwineForge <strong>.zip</strong> (or <strong>.exe</strong>). Tick the <strong>Windows</strong> box on that file. Uploading an <strong>.apk</strong> too? Add it and tick <strong>Android</strong>.</li>
+    <li>Choose your pricing (free, pay-what-you-want, or a fixed price) and add screenshots and a full description.</li>
+    <li>Click <strong>Save &amp; view page</strong>, then edit it again and set visibility to <strong>Public</strong> to go live.</li>
+  </ol>
+  <p class="fineprint">Official docs: <a href="https://itch.io/docs/creators/getting-started" target="_blank" rel="noopener">Your first itch.io page</a> &middot; <a href="https://itch.io/docs/creators/faq" target="_blank" rel="noopener">Creator FAQ</a></p>
+{% elif store == "steam" %}
+  <ol class="guide-steps">
+    <li>Join the <a href="https://partner.steamgames.com/" target="_blank" rel="noopener">Steamworks</a> program, pay the Steam Direct fee, and create your app. Note its <strong>App ID</strong> and <strong>Depot ID</strong>.</li>
+    <li>Download the <strong>Steamworks SDK</strong> and copy <code>steamcmd.exe</code> (from <code>tools/ContentBuilder/builder/</code>) into your TwineForge Steam kit folder, next to <code>upload.bat</code>.</li>
+    <li>If you didn't enter your App ID / Depot ID when building, open <code>scripts/app_build.vdf</code> and <code>scripts/depot_build.vdf</code> and replace the placeholders. Your game files are already in <code>content/</code>.</li>
+    <li>Open <code>upload.bat</code> (or <code>upload.sh</code>) and replace <code>YOUR_STEAM_LOGIN</code> with your account name.</li>
+    <li>Run it and log in when asked (Steam Guard code the first time). It uploads the build via SteamPipe.</li>
+    <li>In the Steamworks dashboard, under <strong>SteamPipe &rarr; Builds</strong>, set the new build live on your default branch. Finish your store page and submit for review.</li>
+  </ol>
+  <p class="fineprint">Official docs: <a href="https://partner.steamgames.com/doc/sdk/uploading" target="_blank" rel="noopener">Uploading to Steam (Steamworks)</a></p>
+{% elif store == "googleplay" %}
+  <ol class="guide-steps">
+    <li>Create a <a href="https://play.google.com/console/signup" target="_blank" rel="noopener">Google Play Developer account</a> ($25 once) and, when prompted, enrol in <strong>Play App Signing</strong>.</li>
+    <li>In <a href="https://play.google.com/console" target="_blank" rel="noopener">Play Console</a>, create your app, then complete the store listing, content rating and the <strong>Data safety</strong> form.</li>
+    <li>Go to <strong>Release &rarr; Production</strong> (or a Testing track), create a new release, and upload your TwineForge <strong>.aab</strong>.</li>
+    <li>Name the release and write release notes ("What's new").</li>
+    <li><strong>Keep your signing key safe.</strong> It's on the <a href="{% url 'signing_key' %}">Signing key page</a> (the <code>.jks</code> and its password); you need it to ship updates.</li>
+    <li>Resolve any warnings, then roll out. New personal accounts usually must run a <strong>Closed Test</strong> (20+ testers for 14 days) before Production. Review typically takes 1&ndash;7 days.</li>
+  </ol>
+  <p class="fineprint">Official docs: <a href="https://developer.android.com/studio/publish/upload-bundle" target="_blank" rel="noopener">Upload your app to Play Console</a></p>
+{% elif store == "samsung" %}
+  <ol class="guide-steps">
+    <li>Register (free) as a seller at the <a href="https://seller.samsungapps.com/" target="_blank" rel="noopener">Samsung Galaxy Store Seller Portal</a>.</li>
+    <li>Click <strong>Add New Application</strong> and choose <strong>Android</strong>.</li>
+    <li>Upload your TwineForge <strong>.apk</strong> as the binary.</li>
+    <li>Fill in the store listing: title, description, screenshots, icon, category and age rating.</li>
+    <li>Choose your countries and price (free or paid).</li>
+    <li>Submit for review. Samsung's review usually takes a few days.</li>
+  </ol>
+  <p class="fineprint">Official docs: <a href="https://developer.samsung.com/galaxy-store/galaxy-store-developer.html" target="_blank" rel="noopener">Galaxy Store for developers</a></p>
+{% elif store == "gamejolt" %}
+  <ol class="guide-steps">
+    <li>Create a free <a href="https://gamejolt.com/join" target="_blank" rel="noopener">GameJolt account</a>, then go to your <a href="https://gamejolt.com/dashboard" target="_blank" rel="noopener">Dashboard &rarr; Games &rarr; Add Game</a>.</li>
+    <li>Fill in the game's name, description, and a thumbnail/header image.</li>
+    <li>Under <strong>Builds / Packages</strong>, add a build and upload your TwineForge file: the <strong>.zip</strong> or <strong>.exe</strong> for Windows, the <strong>.apk</strong> for Android. Set the operating system for each build.</li>
+    <li>Set whether it's a free or paid download, and add screenshots.</li>
+    <li>Set the game's status to <strong>Public</strong> (listed) and publish.</li>
+  </ol>
+  <p class="fineprint">Official site: <a href="https://gamejolt.com/" target="_blank" rel="noopener">GameJolt</a></p>
+{% endif %}

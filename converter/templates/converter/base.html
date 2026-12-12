@@ -1,0 +1,41 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TwineForge{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/retro.css' %}?v=20260717f">
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="{% url 'home' %}">Twine<b>Forge</b></a>
+      <nav class="nav">
+        <a href="{% url 'home' %}">Builds</a>
+        <a href="{% url 'upload' %}">New build</a>
+        <a href="{% url 'signing_key' %}">Signing key</a>
+        <a href="{% url 'guide' %}">Guide</a>
+      </nav>
+    </header>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="msg {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+
+  <footer>
+    TwineForge &middot; self-hosted edition
+  </footer>
+{% block modal %}{% endblock %}
+</body>
+</html>

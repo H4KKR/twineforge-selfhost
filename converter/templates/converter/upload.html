@@ -1,0 +1,370 @@
+{% extends "converter/base.html" %}
+{% load static %}
+{% block title %}Upload · TwineForge{% endblock %}
+
+{% block head %}
+<style>
+  #upload-overlay { position: fixed; inset: 0; z-index: 3000; display: none;
+    align-items: center; justify-content: center; padding: 1.2rem;
+    background: rgba(20, 12, 22, 0.82); backdrop-filter: blur(2px); }
+  #upload-overlay.on { display: flex; }
+  .ov-card { max-width: 460px; width: 100%; text-align: center;
+    background: linear-gradient(180deg, var(--cabin), var(--cabin-deep));
+    border: 2px solid var(--lantern); border-radius: 18px; padding: 2rem 1.8rem;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55); }
+  .ov-card h2 { margin: 0 0 0.5rem; color: var(--lantern); }
+  .ov-card p { margin: 0 auto; color: var(--dim); max-width: 34ch; }
+  .ov-bar { position: relative; height: 14px; margin: 1.3rem 0 0.9rem;
+    border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.3);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.4); }
+  .ov-bar > span { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 8px;
+    background: linear-gradient(90deg, var(--lantern), var(--moss)); animation: ov-slide 1.4s ease-in-out infinite; }
+  @keyframes ov-slide { 0% { left: -42%; } 50% { left: 60%; } 100% { left: 102%; } }
+  .ov-meta { color: var(--dim); font-size: 0.9rem; }
+  .ov-meta .t { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--cream); }
+  @media (prefers-reduced-motion: reduce) { .ov-bar > span { animation: none; left: 0; width: 100%; opacity: .5; } }
+  .dest-note { color: var(--dim); line-height: 1.55; margin: 0.2rem 0 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+  <h1>Load your game</h1>
+  <p class="tagline">One .html, or a .zip of your whole game folder.</p>
+
+
+  <div class="panel">
+    <form method="post" enctype="multipart/form-data" novalidate id="upload-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <div class="field">
+        <label for="{{ form.game_file.id_for_label }}">{{ form.game_file.label }}</label>
+        {{ form.game_file }}
+        <span class="form-help">{{ form.game_file.help_text }}</span>
+        {{ form.game_file.errors }}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.app_name.id_for_label }}">{{ form.app_name.label }}</label>
+        {{ form.app_name }}
+        <span class="form-help">{{ form.app_name.help_text }}</span>
+        {{ form.app_name.errors }}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.app_icon.id_for_label }}">{{ form.app_icon.label }}</label>
+        {{ form.app_icon }}
+        <span class="form-help">{{ form.app_icon.help_text }}</span>
+        {{ form.app_icon.errors }}
+      </div>
+
+      {# ---------------- Destination tabs ---------------- #}
+      <div class="field">
+        <label>{{ form.destination.label }}</label>
+        <div class="dest-seg" id="dest-seg">
+          {% for r in form.destination %}
+            <label class="dest-opt">
+              {{ r.tag }}
+              <span class="dest-ic">
+                {% if r.data.value == 'itch' %}<img src="{% static 'stores/itch.svg' %}" alt="">
+                {% elif r.data.value == 'steam' %}<img src="{% static 'stores/steam.svg' %}" alt="">
+                {% elif r.data.value == 'googleplay' %}<img src="{% static 'stores/google-play.svg' %}" alt="">
+                {% elif r.data.value == 'samsung' %}<img src="{% static 'stores/samsung.svg' %}" alt="">
+                {% elif r.data.value == 'gamejolt' %}<img src="{% static 'stores/gamejolt.svg' %}" alt="">
+                {% else %}🧪{% endif %}
+              </span>
+              <span class="dest-lbl">{{ r.choice_label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      {# Per-destination info / options #}
+      <div class="subpanel dest-panel" id="dest-test" hidden>
+        <h3>Quick test</h3>
+        <p class="dest-note">Builds a Windows <strong>.exe</strong> and an Android <strong>.apk</strong> so you can try your game on both right away, before you pick a store.</p>
+      </div>
+      <div class="subpanel dest-panel" id="dest-itch" hidden>
+        <h3>itch.io</h3>
+        <p class="dest-note">itch hosts your game and manages installs through its app. Pick your formats below. The <strong>.zip</strong> is recommended (itch can patch updates without a full re-download); a single <strong>.exe</strong> works too for a plain download.</p>
+      </div>
+      <div class="subpanel dest-panel" id="dest-steam" hidden>
+        <h3>Steam</h3>
+        <p class="dest-note">Builds a <strong>Steam upload kit</strong>: your game folder plus ready-made SteamPipe scripts and a README. You add your own Steam login locally and run it, so we never touch your credentials. (Steam charges a one-time $100 Direct fee per app.)</p>
+        <div class="field-row" style="margin-top:0.8rem;">
+          <div class="field">
+            <label for="{{ form.steam_app_id.id_for_label }}">{{ form.steam_app_id.label }}</label>
+            {{ form.steam_app_id }}
+          </div>
+          <div class="field">
+            <label for="{{ form.steam_depot_id.id_for_label }}">{{ form.steam_depot_id.label }}</label>
+            {{ form.steam_depot_id }}
+          </div>
+        </div>
+        <span class="form-help">Don't have these yet? Leave them blank and the kit will use placeholders you can fill in later.</span>
+      </div>
+      <div class="subpanel dest-panel" id="dest-googleplay" hidden>
+        <h3>Google Play</h3>
+        <p class="dest-note">Builds a signed <strong>.aab</strong> for the Play Store plus a test <strong>.apk</strong> to try on a phone first. Your signing key is generated once and lives on the <a href="{% url 'signing_key' %}" style="color:var(--lantern)">Signing key page</a>, keep it safe. (Google charges $25, one time.)</p>
+      </div>
+      <div class="subpanel dest-panel" id="dest-samsung" hidden>
+        <h3>Samsung Galaxy Store</h3>
+        <p class="dest-note">Builds an Android <strong>.apk</strong>. Samsung's Galaxy Store takes the same .apk you'd sideload, and publishing there is free.</p>
+      </div>
+      <div class="subpanel dest-panel" id="dest-gamejolt" hidden>
+        <h3>GameJolt</h3>
+        <p class="dest-note">GameJolt hosts indie games for Windows and Android, free to publish. Pick your formats below.</p>
+      </div>
+
+      {# Shared format picker for itch.io / GameJolt #}
+      <div class="subpanel" id="format-picker" hidden>
+        <h3>Which files to build</h3>
+        <div class="field" id="format-picker-field">
+          <label class="toggle">
+            {{ form.pick_win_exe }}<span class="track"></span>
+            <span>{{ form.pick_win_exe.label }}</span>
+          </label>
+          <span class="form-help">One file, double-click to play. Nothing installs.</span>
+          <label class="toggle" style="margin-top:0.6rem;">
+            {{ form.pick_win_zip }}<span class="track"></span>
+            <span>{{ form.pick_win_zip.label }}</span>
+          </label>
+          <span class="form-help">The raw app folder, zipped, the format itch/GameJolt apps prefer.</span>
+          <label class="toggle" style="margin-top:0.6rem;">
+            {{ form.pick_apk }}<span class="track"></span>
+            <span>{{ form.pick_apk.label }}</span>
+          </label>
+          <span class="form-help">An Android build players can install on a phone.</span>
+          {{ form.pick_win_exe.errors }}
+        </div>
+      </div>
+
+      {# ---------------- Android options (shown when an .apk/.aab is built) ---------------- #}
+      <div class="subpanel" id="android-opts">
+        <h3>Android options</h3>
+        <div class="field">
+          <label for="{{ form.package_id.id_for_label }}">{{ form.package_id.label }}</label>
+          {{ form.package_id }}
+          <span class="form-help">{{ form.package_id.help_text }}</span>
+          {{ form.package_id.errors }}
+        </div>
+        <div class="field">
+          <label class="toggle">
+            {{ form.android_fullscreen }}<span class="track"></span>
+            <span>{{ form.android_fullscreen.label }}</span>
+          </label>
+          <span class="form-help">On = an immersive game (no top notification bar or bottom nav bar).</span>
+        </div>
+        <div class="field">
+          <label>{{ form.icon_style.label }}</label>
+          <div class="seg">
+            {% for r in form.icon_style %}<label class="seg-opt">{{ r.tag }}{{ r.choice_label }}</label>{% endfor %}
+          </div>
+          <span class="form-help">How your uploaded icon appears on the phone.</span>
+        </div>
+        <div class="field">
+          <label>{{ form.splash_mode.label }}</label>
+          <div class="seg" id="splash-seg">
+            {% for r in form.splash_mode %}<label class="seg-opt">{{ r.tag }}{{ r.choice_label }}</label>{% endfor %}
+          </div>
+          {{ form.splash_mode.errors }}
+        </div>
+        <div class="field" id="splash-image-field" style="margin-bottom:0.6rem;">
+          <label for="{{ form.splash_image.id_for_label }}">{{ form.splash_image.label }}</label>
+          {{ form.splash_image }}
+          <span class="form-help">{{ form.splash_image.help_text }}</span>
+          {{ form.splash_image.errors }}
+        </div>
+      </div>
+
+      {# ---------------- Windows options (shown when a Windows build is made) ---------------- #}
+      <div class="subpanel" id="win-opts">
+        <h3>Windows app window</h3>
+        <div class="field">
+          <label>{{ form.window_mode.label }}</label>
+          <div class="seg" id="window-mode-seg">
+            {% for r in form.window_mode %}
+              <label class="seg-opt">{{ r.tag }}{{ r.choice_label }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        {# Size + resizable only apply to windowed mode; hidden for fullscreen/kiosk. #}
+        <div id="window-size-opts">
+          <div class="field-row">
+            <div class="field">
+              <label for="{{ form.window_width.id_for_label }}">{{ form.window_width.label }}</label>
+              {{ form.window_width }}
+              {{ form.window_width.errors }}
+            </div>
+            <div class="field">
+              <label for="{{ form.window_height.id_for_label }}">{{ form.window_height.label }}</label>
+              {{ form.window_height }}
+              {{ form.window_height.errors }}
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0.7rem;">
+            <label class="toggle">
+              {{ form.window_resizable }}<span class="track"></span>
+              <span>{{ form.window_resizable.label }}</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-go">Forge it</button>
+        <a class="btn btn-ghost" href="{% url 'home' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <div id="upload-overlay" role="alertdialog" aria-live="assertive" aria-label="Uploading">
+    <div class="ov-card">
+      <h2>Forging your build…</h2>
+      <div class="ov-bar"><span></span></div>
+      <p>Uploading your game and queuing the build. Large games can take a minute,
+         so please keep this tab open.</p>
+      <p class="ov-meta" style="margin-top:0.9rem;">elapsed <span class="t" id="ov-elapsed">0:00</span></p>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var destSeg = document.getElementById('dest-seg');
+    var formatPicker = document.getElementById('format-picker');
+    var winOpts = document.getElementById('win-opts');
+    var androidOpts = document.getElementById('android-opts');
+    var pickExe = document.getElementById('{{ form.pick_win_exe.id_for_label }}');
+    var pickZip = document.getElementById('{{ form.pick_win_zip.id_for_label }}');
+    var pickApk = document.getElementById('{{ form.pick_apk.id_for_label }}');
+    var destPanels = {};
+    ['test', 'itch', 'steam', 'googleplay', 'samsung', 'gamejolt'].forEach(function (d) {
+      destPanels[d] = document.getElementById('dest-' + d);
+    });
+
+    function selectedDest() {
+      var s = destSeg.querySelector('input[name="destination"]:checked');
+      return s ? s.value : 'test';
+    }
+    function usesPicker(d) { return d === 'itch' || d === 'gamejolt'; }
+    function winActive() {
+      var d = selectedDest();
+      if (d === 'test' || d === 'steam') return true;
+      if (usesPicker(d)) return pickExe.checked || pickZip.checked;
+      return false;
+    }
+    function androidActive() {
+      var d = selectedDest();
+      if (d === 'test' || d === 'samsung' || d === 'googleplay') return true;
+      if (usesPicker(d)) return pickApk.checked;
+      return false;
+    }
+    function syncDest() {
+      var d = selectedDest();
+      for (var k in destPanels) { if (destPanels[k]) destPanels[k].hidden = (k !== d); }
+      formatPicker.hidden = !usesPicker(d);
+      winOpts.hidden = !winActive();
+      androidOpts.hidden = !androidActive();
+    }
+    destSeg.addEventListener('change', syncDest);
+    [pickExe, pickZip, pickApk].forEach(function (el) { if (el) el.addEventListener('change', syncDest); });
+    syncDest();
+
+    // Splash image field only shows when "Custom image" splash is chosen.
+    var splashSeg = document.getElementById('splash-seg');
+    var splashField = document.getElementById('splash-image-field');
+    function syncSplash() {
+      var sel = splashSeg.querySelector('input[name="splash_mode"]:checked');
+      splashField.hidden = !(sel && sel.value === 'custom');
+    }
+    splashSeg.addEventListener('change', syncSplash);
+    syncSplash();
+
+    // Resolution + resizable only apply to windowed mode.
+    var winModeSeg = document.getElementById('window-mode-seg');
+    var winSizeOpts = document.getElementById('window-size-opts');
+    function syncWinMode() {
+      var sel = winModeSeg.querySelector('input[name="window_mode"]:checked');
+      var m = sel ? sel.value : 'fullscreen';
+      winSizeOpts.hidden = (m === 'fullscreen' || m === 'kiosk');
+    }
+    winModeSeg.addEventListener('change', syncWinMode);
+    syncWinMode();
+
+    // ---- Pre-submit validation, so a failed submit never reloads and wipes the
+    // chosen files (browsers won't let the server re-fill <input type=file>). ----
+    var form = document.getElementById('upload-form');
+    var overlay = document.getElementById('upload-overlay');
+    var elapsed = document.getElementById('ov-elapsed');
+    var iconInput = document.getElementById('{{ form.app_icon.id_for_label }}');
+    var splashImgInput = document.getElementById('{{ form.splash_image.id_for_label }}');
+    var pickerField = document.getElementById('format-picker-field');
+
+    function clearJsErrors() {
+      var old = form.querySelectorAll('.errorlist.js-error');
+      for (var i = 0; i < old.length; i++) { old[i].parentNode.removeChild(old[i]); }
+    }
+    function showJsError(container, msg) {
+      if (!container) return;
+      var ul = document.createElement('ul');
+      ul.className = 'errorlist js-error';
+      var li = document.createElement('li');
+      li.textContent = msg;
+      ul.appendChild(li);
+      container.appendChild(ul);
+    }
+    [splashSeg, iconInput, splashImgInput, pickExe, pickZip, pickApk].forEach(function (el) {
+      if (el) el.addEventListener('change', clearJsErrors);
+    });
+
+    function findProblems() {
+      var problems = [];
+      if (androidActive()) {
+        var sel = splashSeg.querySelector('input[name="splash_mode"]:checked');
+        var mode = sel ? sel.value : 'off';
+        var hasIcon = !!(iconInput && iconInput.files && iconInput.files.length);
+        var hasSplash = !!(splashImgInput && splashImgInput.files && splashImgInput.files.length);
+        if (mode === 'custom' && !hasSplash) {
+          problems.push({ container: splashField, focus: splashImgInput,
+            msg: 'Upload a .png for the splash, or pick a different splash option.' });
+        }
+        if (mode === 'logo' && !hasIcon) {
+          problems.push({ container: iconInput ? iconInput.closest('.field') : null, focus: iconInput,
+            msg: 'Upload an app icon to use as the splash, or choose ‘Custom image’.' });
+        }
+      }
+      if (usesPicker(selectedDest())) {
+        var any = pickExe.checked || pickZip.checked || pickApk.checked;
+        if (!any) {
+          problems.push({ container: pickerField, focus: pickExe,
+            msg: 'Pick at least one format (Windows .exe, Windows .zip, or Android .apk).' });
+        }
+      }
+      return problems;
+    }
+
+    form.addEventListener('submit', function (e) {
+      clearJsErrors();
+      var problems = findProblems();
+      if (problems.length) {
+        e.preventDefault();  // keep the page (and the chosen files) intact
+        problems.forEach(function (p) { showJsError(p.container, p.msg); });
+        var target = problems[0].focus || problems[0].container;
+        if (target) {
+          if (problems[0].focus) { try { problems[0].focus.focus({ preventScroll: true }); } catch (_) {} }
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+      overlay.classList.add('on');
+      var start = Date.now();
+      setInterval(function () {
+        var s = Math.floor((Date.now() - start) / 1000);
+        elapsed.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+      }, 1000);
+      var btn = form.querySelector('button[type="submit"]');
+      setTimeout(function () { if (btn) { btn.disabled = true; } }, 0);
+    });
+  })();
+  </script>
+{% endblock %}

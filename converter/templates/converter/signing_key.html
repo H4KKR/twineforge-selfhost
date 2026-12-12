@@ -1,0 +1,25 @@
+{% extends "converter/base.html" %}
+{% block title %}Signing key · TwineForge{% endblock %}
+
+{% block content %}
+  <h1>Android signing key</h1>
+  <p class="tagline">Used to sign Google Play (.aab) builds.</p>
+
+  <div class="panel">
+    {% if has_key %}
+      <p>Google Play needs every update to an app to be signed with the <strong>same</strong> upload key.
+         Download it and keep a copy somewhere safe, away from this machine.</p>
+      <div class="keybox">
+        <a class="btn btn-magenta" href="{% url 'download_keystore' %}">Download signing key (.jks)</a>
+        {% if profile.keystore_password %}
+          <span class="kb-pw">Password <code>{{ profile.keystore_password }}</code> &middot; alias <code>upload</code></span>
+        {% endif %}
+      </div>
+      <p class="fineprint" style="margin-top:0.8rem;">The key file lives in the <code>/data/keystores</code> folder of the Docker volume.
+         If you lose the volume, you lose the key, so back it up.</p>
+    {% else %}
+      <p style="margin:0;">No key yet. One is generated automatically the first time you build for
+         <strong>Google Play</strong>, and it is reused for every build after that.</p>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "converter/base.html" %}
+{% load static %}
+{% block title %}Publishing guide: get your Twine game on Steam, Google Play, itch.io and more · TwineForge{% endblock %}
+{% block head %}
+  <meta name="description" content="Step-by-step guide to publishing your TwineForge build: how to upload your game to Steam, Google Play, itch.io, Samsung Galaxy Store and GameJolt.">
+{% endblock %}
+
+{% block content %}
+  <h1>Publishing guide</h1>
+  <p class="tagline">You forged the build. Here's how to get it onto each store.</p>
+
+  <div class="panel">
+    <p class="lede" style="margin-top:0;">
+      TwineForge hands you the finished files. Each store takes a different one, so
+      pick your destination below and follow the steps. Every section links to the
+      official guide too, in case a store changes its screens.
+    </p>
+    <div class="store-jump">
+      <a href="#itch"><img src="{% static 'stores/itch.svg' %}" alt=""><span>itch.io</span><small>.zip or .exe</small></a>
+      <a href="#steam"><img src="{% static 'stores/steam.svg' %}" alt=""><span>Steam</span><small>upload kit</small></a>
+      <a href="#google-play"><img src="{% static 'stores/google-play.svg' %}" alt=""><span>Google Play</span><small>signed .aab</small></a>
+      <a href="#samsung"><img src="{% static 'stores/samsung.svg' %}" alt=""><span>Samsung</span><small>.apk</small></a>
+      <a href="#gamejolt"><img src="{% static 'stores/gamejolt.svg' %}" alt=""><span>GameJolt</span><small>.exe / .apk</small></a>
+    </div>
+  </div>
+
+  {# ---------------------------------- itch.io ---------------------------------- #}
+  <div class="panel guide guide-section" id="itch">
+    <div class="guide-head">
+      <img src="{% static 'stores/itch.svg' %}" alt="itch.io">
+      <h2 style="margin:0;">Publish on itch.io</h2>
+    </div>
+    <p>Easiest and free. itch hosts your download and manages installs through its app.</p>
+    <p class="guide-file">Use your <strong>portable .zip</strong>. It might feel odd not to upload a single .exe, but the .zip is exactly what itch wants: its uploader (butler) and desktop app treat it as a folder and can patch updates without players re-downloading the whole game. A single <strong>self-running .exe</strong> works too for a plain browser download, just without patching. For Android, add your <strong>.apk</strong> as a second file.</p>
+    {% include "converter/_upload_steps.html" with store="itch" %}
+  </div>
+
+  {# ---------------------------------- Steam ---------------------------------- #}
+  <div class="panel guide guide-section" id="steam">
+    <div class="guide-head">
+      <img src="{% static 'stores/steam.svg' %}" alt="Steam">
+      <h2 style="margin:0;">Publish on Steam</h2>
+    </div>
+    <p>The biggest PC store. There's a one-time <strong>$100 Steam Direct fee per app</strong>, and Steam distributes the raw app folder itself (not an installer).</p>
+    <p class="guide-file">Build with the <strong>Steam</strong> destination to get a ready-made <strong>upload kit</strong>: your game folder already staged in <code>content/</code>, the SteamPipe scripts, and <code>upload.bat</code>/<code>upload.sh</code>. You just add <code>steamcmd.exe</code> and your login.</p>
+    {% include "converter/_upload_steps.html" with store="steam" %}
+  </div>
+
+  {# ------------------------------- Google Play ------------------------------- #}
+  <div class="panel guide guide-section" id="google-play">
+    <div class="guide-head">
+      <img src="{% static 'stores/google-play.svg' %}" alt="Google Play">
+      <h2 style="margin:0;">Publish on Google Play</h2>
+    </div>
+    <p>Android's store. A one-time <strong>$25</strong> developer fee, and it takes a signed app bundle.</p>
+    <p class="guide-file">Build with the <strong>Google Play</strong> destination to get a signed <strong>.aab</strong> plus a companion <strong>.apk</strong> for testing on a phone first.</p>
+    {% include "converter/_upload_steps.html" with store="googleplay" %}
+  </div>
+
+  {# ------------------------------- Samsung Galaxy Store ------------------------------- #}
+  <div class="panel guide guide-section" id="samsung">
+    <div class="guide-head">
+      <img src="{% static 'stores/samsung.svg' %}" alt="Samsung Galaxy Store">
+      <h2 style="margin:0;">Publish on Samsung Galaxy Store</h2>
+    </div>
+    <p>Samsung's Android store, free to publish and a nice way to reach Galaxy devices.</p>
+    <p class="guide-file">Use your Android <strong>.apk</strong>, the same file you'd sideload.</p>
+    {% include "converter/_upload_steps.html" with store="samsung" %}
+  </div>
+
+  {# ------------------------------- GameJolt ------------------------------- #}
+  <div class="panel guide guide-section" id="gamejolt">
+    <div class="guide-head">
+      <img src="{% static 'stores/gamejolt.svg' %}" alt="GameJolt">
+      <h2 style="margin:0;">Publish on GameJolt</h2>
+    </div>
+    <p>A free indie-game community for Windows and Android downloads.</p>
+    <p class="guide-file">Use your Windows <strong>.exe</strong> or <strong>.zip</strong>, and/or your Android <strong>.apk</strong>.</p>
+    {% include "converter/_upload_steps.html" with store="gamejolt" %}
+  </div>
+
+  <div class="panel" style="border-color:var(--berry);">
+    <p style="margin:0;">Stuck on any step? Each section links to the store's official documentation, which has screenshots for every screen.</p>
+  </div>
+{% endblock %}

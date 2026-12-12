@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="TwineForge">
+  <defs>
+    <linearGradient id="tf-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#443350"/>
+      <stop offset="1" stop-color="#2a1f2d"/>
+    </linearGradient>
+    <linearGradient id="tf-metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8b877"/>
+      <stop offset="1" stop-color="#e2924b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- cabin-dusk rounded tile -->
+  <rect x="0" y="0" width="32" height="32" rx="7" fill="url(#tf-bg)"/>
+
+  <!-- anvil -->
+  <g stroke="#8a5a2c" stroke-width="0.6" stroke-linejoin="round">
+    <!-- base foot (wide) -->
+    <path d="M8 19 H24 L26.5 23 H5.5 Z" fill="url(#tf-metal)"/>
+    <!-- neck / waist (narrow) -->
+    <rect x="12.5" y="14.5" width="7" height="5" fill="url(#tf-metal)"/>
+    <!-- top striking face with left horn -->
+    <path d="M2 13 L6 10.5 H24 a1.5 1.5 0 0 1 1.5 1.5 v1 a1.5 1.5 0 0 1 -1.5 1.5 H6.2 Z"
+          fill="url(#tf-metal)"/>
+  </g>
+  <!-- overhang shadow line under the face -->
+  <rect x="6.2" y="14.4" width="18.3" height="1" fill="#b76f33" stroke="none"/>
+
+  <!-- forge spark -->
+  <path d="M25 5.5 l1 2 2 1 -2 1 -1 2 -1 -2 -2 -1 2 -1 Z" fill="#f6e8d6"/>
+  <circle cx="8.5" cy="8" r="0.9" fill="#c9748f"/>
+</svg>
